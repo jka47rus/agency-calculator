@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор стоимости сайта</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1419;
+      --surface: #1a2332;
+      --surface-2: #243044;
+      --border: #2d3f56;
+      --text: #e8edf4;
+      --text-muted: #8b9cb3;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --radius: 12px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #1e3a5f 0%, #0f1419 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 2rem 1.5rem;
+      text-align: center;
+    }
+
+    .header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+
+    .header p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 3rem;
+      display: grid;
+      gap: 1.5rem;
+    }
+
+    @media (min-width: 768px) {
+      .container {
+        grid-template-columns: 1fr 1fr;
+        align-items: start;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+    }
+
+    .card h2 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 1.25rem;
+      color: var(--text);
+    }
+
+    .field {
+      margin-bottom: 1.25rem;
+    }
+
+    .field:last-child { margin-bottom: 0; }
+
+    label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 500;
+      margin-bottom: 0.5rem;
+      color: var(--text-muted);
+    }
+
+    select, input[type="number"] {
+      width: 100%;
+      padding: 0.65rem 0.85rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    select:focus, input[type="number"]:focus {
+      border-color: var(--accent);
+    }
+
+    .checkbox-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.6rem 0.75rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .checkbox-item:hover {
+      border-color: var(--accent);
+    }
+
+    .checkbox-item input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .checkbox-item span {
+      font-size: 0.9rem;
+    }
+
+    .result-card {
+      position: sticky;
+      top: 1.5rem;
+    }
+
+    .price-block {
+      text-align: center;
+      padding: 1.5rem 1rem;
+      background: var(--surface-2);
+      border-radius: var(--radius);
+      margin-bottom: 1.25rem;
+    }
+
+    .price-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 0.35rem;
+    }
+
+    .price-value {
+      font-size: 2.25rem;
+      font-weight: 700;
+      color: var(--success);
+      line-height: 1.2;
+    }
+
+    .price-range {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 0.35rem;
+    }
+
+    .timeline-block {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 1rem;
+      background: var(--surface-2);
+      border-radius: var(--radius);
+      margin-bottom: 1.25rem;
+    }
+
+    .timeline-icon {
+      font-size: 1.5rem;
+      flex-shrink: 0;
+    }
+
+    .timeline-text strong {
+      display: block;
+      font-size: 1rem;
+      margin-bottom: 0.15rem;
+    }
+
+    .timeline-text span {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .breakdown h3 {
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .breakdown-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .breakdown-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.875rem;
+      padding: 0.4rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .breakdown-list li:last-child {
+      border-bottom: none;
+      font-weight: 600;
+      padding-top: 0.6rem;
+      margin-top: 0.25rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .breakdown-list .item-name {
+      color: var(--text-muted);
+      padding-right: 1rem;
+    }
+
+    .breakdown-list .item-value {
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .disclaimer {
+      margin-top: 1.25rem;
+      padding: 0.85rem;
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      border-radius: 8px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .urgency-badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-left: 0.35rem;
+    }
+
+    .urgency-standard { background: rgba(34, 197, 94, 0.15); color: var(--success); }
+    .urgency-normal   { background: rgba(59, 130, 246, 0.15); color: var(--accent); }
+    .urgency-urgent   { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
+    .urgency-critical { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <h1>Калькулятор стоимости сайта</h1>
+    <p>Предварительная оценка стоимости сайта.</p>
+    <p>Укажите параметры проекта — получите ориентир по бюджету и срокам.</p>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h2>Параметры проекта</h2>
+
+      <div class="field">
+        <label for="siteType">Тип сайта</label>
+        <select id="siteType">
+          <option value="landing">Лендинг</option>
+          <option value="corporate">Корпоративный сайт</option>
+          <option value="shop">Интернет-магазин</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="pages">Количество страниц</label>
+        <input type="number" id="pages" min="1" max="200" value="1">
+      </div>
+
+      <div class="field">
+        <label>Дополнительные функции</label>
+        <div class="checkbox-group">
+          <label class="checkbox-item">
+            <input type="checkbox" id="featForm" checked>
+            <span>Форма заявки</span>
+          </label>
+          <label class="checkbox-item">
+            <input type="checkbox" id="featCatalog">
+            <span>Каталог товаров / услуг</span>
+          </label>
+          <label class="checkbox-item">
+            <input type="checkbox" id="featPayment">
+            <span>Онлайн-оплата</span>
+          </label>
+          <label class="checkbox-item">
+            <input type="checkbox" id="featCrm">
+            <span>Интеграция с CRM</span>
+          </label>
+          <label class="checkbox-item">
+            <input type="checkbox" id="featLang">
+            <span>Мультиязычность</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="urgency">Срочность проекта</label>
+        <select id="urgency">
+          <option value="standard">Стандартный срок (6–8 недель)</option>
+          <option value="normal">Ускоренный (4–5 недель, +15%)</option>
+          <option value="urgent">Срочный (2–3 недели, +30%)</option>
+          <option value="critical">Экстренный (до 2 недель, +50%)</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="card result-card">
+      <h2>Оценка проекта</h2>
+
+      <div class="price-block">
+        <div class="price-label">Примерная стоимость</div>
+        <div class="price-value" id="totalPrice">—</div>
+        <div class="price-range" id="priceRange"></div>
+      </div>
+
+      <div class="timeline-block">
+        <div class="timeline-icon">⏱</div>
+        <div class="timeline-text">
+          <strong id="timelineValue">—</strong>
+          <span id="timelineNote"></span>
+        </div>
+      </div>
+
+      <div class="breakdown">
+        <h3>Из чего складывается оценка</h3>
+        <ul class="breakdown-list" id="breakdownList"></ul>
+      </div>
+
+      <div class="disclaimer">
+        Это предварительный расчёт для внутреннего использования. Финальная смета зависит от дизайна, контента, технических требований и объёма правок. Рекомендуется уточнять оценку после брифа с клиентом.
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const CONFIG = {
+      siteTypes: {
+        landing:   { name: 'Лендинг',              base: 60000,  perPage: 8000,  baseDays: 14 },
+        corporate: { name: 'Корпоративный сайт',  base: 120000, perPage: 12000, baseDays: 21 },
+        shop:      { name: 'Интернет-магазин',     base: 250000, perPage: 15000, baseDays: 35 },
+      },
+      features: {
+        featForm:    { name: 'Форма заявки',           cost: 15000, days: 2 },
+        featCatalog: { name: 'Каталог',                cost: 45000, days: 5 },
+        featPayment: { name: 'Онлайн-оплата',          cost: 55000, days: 7 },
+        featCrm:     { name: 'Интеграция с CRM',       cost: 40000, days: 4 },
+        featLang:    { name: 'Мультиязычность',        cost: 35000, days: 5 },
+      },
+      urgency: {
+        standard: { label: 'Стандартный', multiplier: 1.0,  timeFactor: 1.0,  badge: 'urgency-standard' },
+        normal:   { label: 'Ускоренный',  multiplier: 1.15, timeFactor: 0.75, badge: 'urgency-normal' },
+        urgent:   { label: 'Срочный',     multiplier: 1.30, timeFactor: 0.55, badge: 'urgency-urgent' },
+        critical: { label: 'Экстренный',  multiplier: 1.50, timeFactor: 0.40, badge: 'urgency-critical' },
+      },
+    };
+
+    const fmt = (n) => n.toLocaleString('ru-RU') + ' ₽';
+
+    function formatDays(days) {
+      const weeks = Math.ceil(days / 7);
+      if (days < 14) return `${days} раб. дн.`;
+      if (weeks === 1) return 'около 1 недели';
+      if (weeks <= 4) return `около ${weeks} нед.`;
+      const months = Math.round(weeks / 4.3);
+      return months === 1 ? 'около 1 месяца' : `около ${months} мес.`;
+    }
+
+    function calculate() {
+      const siteType = document.getElementById('siteType').value;
+      const pages = Math.max(1, parseInt(document.getElementById('pages').value, 10) || 1);
+      const urgencyKey = document.getElementById('urgency').value;
+
+      const type = CONFIG.siteTypes[siteType];
+      const urg = CONFIG.urgency[urgencyKey];
+
+      const items = [];
+
+      const baseCost = type.base;
+      items.push({ name: `Базовая разработка (${type.name})`, cost: baseCost });
+
+      const extraPages = Math.max(0, pages - 1);
+      if (extraPages > 0) {
+        const pageCost = extraPages * type.perPage;
+        items.push({ name: `Доп. страницы (${extraPages} × ${fmt(type.perPage).replace(' ₽', '')})`, cost: pageCost });
+      }
+
+      let featureDays = 0;
+      for (const [id, feat] of Object.entries(CONFIG.features)) {
+        if (document.getElementById(id).checked) {
+          items.push({ name: feat.name, cost: feat.cost });
+          featureDays += feat.days;
+        }
+      }
+
+      const subtotal = items.reduce((s, i) => s + i.cost, 0);
+      const urgencyExtra = Math.round(subtotal * (urg.multiplier - 1));
+      if (urgencyExtra > 0) {
+        items.push({ name: `Наценка за срочность (${urg.label}, +${Math.round((urg.multiplier - 1) * 100)}%)`, cost: urgencyExtra });
+      }
+
+      const total = subtotal + urgencyExtra;
+      const minTotal = Math.round(total * 0.9);
+      const maxTotal = Math.round(total * 1.15);
+
+      let totalDays = Math.round((type.baseDays + extraPages * 2 + featureDays) * urg.timeFactor);
+      totalDays = Math.max(5, totalDays);
+
+      return { items, total, minTotal, maxTotal, totalDays, urg };
+    }
+
+    function render() {
+      const { items, total, minTotal, maxTotal, totalDays, urg } = calculate();
+
+      document.getElementById('totalPrice').textContent = fmt(total);
+      document.getElementById('priceRange').textContent =
+        `Диапазон: ${fmt(minTotal)} — ${fmt(maxTotal)}`;
+
+      const timelineEl = document.getElementById('timelineValue');
+      timelineEl.innerHTML =
+        `Срок: ${formatDays(totalDays)}` +
+        `<span class="urgency-badge ${urg.badge}">${urg.label}</span>`;
+
+      document.getElementById('timelineNote').textContent =
+        urg.multiplier > 1
+          ? 'Срок сокращён за счёт параллельной работы команды и приоритизации.'
+          : 'Стандартный график: дизайн → вёрстка → разработка → тестирование → запуск.';
+
+      const list = document.getElementById('breakdownList');
+      list.innerHTML = items.map(i =>
+        `<li><span class="item-name">${i.name}</span><span class="item-value">${fmt(i.cost)}</span></li>`
+      ).join('') +
+        `<li><span class="item-name">Итого</span><span class="item-value">${fmt(total)}</span></li>`;
+    }
+
+    const inputs = document.querySelectorAll('select, input');
+    inputs.forEach(el => el.addEventListener('input', render));
+    inputs.forEach(el => el.addEventListener('change', render));
+
+    document.getElementById('siteType').addEventListener('change', function () {
+      const pagesInput = document.getElementById('pages');
+      if (this.value === 'landing') {
+        pagesInput.value = 1;
+        pagesInput.max = 5;
+      } else if (this.value === 'corporate') {
+        pagesInput.max = 50;
+        if (+pagesInput.value < 3) pagesInput.value = 5;
+      } else {
+        pagesInput.max = 200;
+        if (+pagesInput.value < 5) pagesInput.value = 10;
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
